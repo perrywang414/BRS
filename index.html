@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+    <title>📱 棒球隨身紀錄表單</title>
+    <style>
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; padding: 0; background-color: #121212; color: #ffffff; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.app { max-width: 600px; margin: 0 auto; padding-bottom: 30px; }
+
+.header { display: flex; justify-content: space-between; align-items: center; background-color: #1e1e1e; padding: 15px; border-bottom: 2px solid #333; position: sticky; top: 0; z-index: 50; }
+.inning-col { display: flex; align-items: center; gap: 15px; }
+.inning-display { font-size: 1.5rem; font-weight: bold; width: 65px; text-align: center; color: #4ade80; }
+.inning-col button { background: #333; border: none; color: white; border-radius: 8px; padding: 10px 15px; font-size: 1.2rem; }
+.inning-col button:active { background: #555; }
+.btn-mode { background: #8b5cf6; border: none; color: white; padding: 10px 15px; border-radius: 8px; font-size: 1rem; font-weight: bold; }
+
+.dashboard { display: grid; grid-template-columns: repeat(4, 1fr); padding: 15px; background: #1e1e1e; gap: 10px; margin-bottom: 10px; }
+.dashboard.minimal { display: flex; justify-content: center; align-items: stretch; gap: 20px;}
+.dashboard.minimal .count-box { flex: 1; min-width: 120px; }
+
+.count-box { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
+.count-box .label { font-size: 1.2rem; font-weight: bold; color: #888; }
+.dots { display: flex; gap: 5px; height: 16px; align-items: center; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #333; border: 1px solid #555; }
+.dot.strike.active { background: #ef4444; border-color: #ef4444; box-shadow: 0 0 5px #ef4444; }
+.dot.ball.active { background: #4ade80; border-color: #4ade80; box-shadow: 0 0 5px #4ade80; }
+.dot.out.active { background: #ef4444; border-color: #ef4444; box-shadow: 0 0 5px #ef4444; }
+
+.btn-count { background: #333; color: white; border: none; padding: 10px 0; width: 100%; border-radius: 6px; font-size: 1.1rem; font-weight:bold; }
+.btn-count:active { background: #555; transform: scale(0.95); }
+.btn-clear { background: #4b5563; font-size: 0.9rem; font-weight: normal; }
+
+.roster-area { background: #1e1e1e; padding: 15px; margin-bottom: 10px; }
+.roster-area h3 { margin: 0 0 15px; font-size: 1.1rem; color: #cbd5e1; }
+.input-row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; }
+.input-row label { width: 60px; font-weight: bold; }
+.input-row input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: white; font-size: 1.1rem; }
+.input-row input:focus { outline: none; border-color: #4ade80; }
+#btn-next-batter { background: #4b5563; color: white; border:none; padding: 12px 15px; border-radius: 8px; font-size:1rem; }
+#btn-next-batter:active { background: #6b7280; }
+
+.outcomes { padding: 15px; }
+.section-title { font-size: 1.1rem; color: #a1a1aa; margin: 0 0 15px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+.grid.pitch-group { grid-template-columns: repeat(2, 1fr); }
+.btn-outcome { border: none; border-radius: 12px; padding: 22px 5px; font-size: 1.25rem; font-weight: bold; color: white; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: transform 0.1s; }
+.btn-outcome:active { transform: scale(0.95); box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+
+.btn-outcome.pitch-strike { background: linear-gradient(135deg, #ef4444, #b91c1c); padding: 30px 10px; font-size: 1.5rem; }
+.btn-outcome.pitch-ball { background: linear-gradient(135deg, #10b981, #047857); padding: 30px 10px; font-size: 1.5rem;}
+.btn-outcome.pitch-foul { background: linear-gradient(135deg, #6b7280, #374151); padding: 30px 10px; font-size: 1.5rem;}
+
+.btn-outcome.red { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+.btn-outcome.yellow { background: linear-gradient(135deg, #eab308, #a16207); }
+.btn-outcome.blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+
+.actions-area { padding: 20px 15px; text-align: center; }
+.btn-big { background: #10b981; color: white; border: none; border-radius: 12px; padding: 18px; width: 100%; font-size: 1.3rem; font-weight: bold; margin-bottom: 20px; }
+.btn-big:active { background: #059669; transform: scale(0.98); }
+
+.inning-log-container { background: #1e1e1e; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #10b981;}
+.inning-log-list { list-style: none; padding: 0; margin: 0; text-align: left;}
+.log-item { padding: 12px 0; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.log-item:last-child { border-bottom: none; padding-bottom: 0; }
+.log-content { flex: 1; font-size: 0.95rem; line-height: 1.4; color: #d1d5db; }
+.log-actions { display: flex; gap: 8px; }
+.btn-icon { background: #333; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.9rem;}
+.btn-icon:active { background: #555; }
+.btn-icon.delete { background: #ef4444; }
+
+.btn-text { background: transparent; color: #ef4444; border: 1px solid #ef4444; border-radius: 8px; font-size: 1rem; padding: 12px; width: 100%;}
+.btn-text:active { background: rgba(239, 68, 68, 0.1); }
+
+/* Modal */
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 200; }
+.modal { background: #1e1e1e; padding: 25px; border-radius: 12px; width: 90%; max-width: 400px; border: 1px solid #333; }
+.modal-title { margin: 0 0 10px; font-size: 1.3rem; }
+.modal-desc { margin: 0 0 20px; color: #9ca3af; font-size: 0.95rem; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 8px; color: #d1d5db; font-weight: bold; }
+.form-select, .form-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: white; font-size: 1.1rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
+.btn-cancel { background: #4b5563; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-size: 1rem; }
+.btn-save { background: #10b981; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-size: 1rem; font-weight: bold;}
+
+</style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="inning-col">
+                <button id="btn-prev-inning">◀</button>
+                <div class="inning-display">
+                    <span id="display-inning">1</span> <span id="display-half">上</span>
+                </div>
+                <button id="btn-next-inning">▶</button>
+            </div>
+            <div class="mode-col">
+                <button id="btn-roster" class="btn-mode" style="background: #475569; margin-right:8px;" onclick="openRosterModal()">⚙️ 名單</button>
+                <button id="btn-switch-half" class="btn-mode">結束半局 (換防守)</button>
+            </div>
+        </header>
+
+        <!-- Status Dashboard -->
+        <div class="dashboard" id="dashboard">
+            <div class="count-box" id="box-s">
+                <div class="label">S</div>
+                <div class="dots" id="strike-dots">
+                    <div class="dot strike" id="s1"></div>
+                    <div class="dot strike" id="s2"></div>
+                </div>
+                <button class="btn-count" id="btn-add-strike">+1</button>
+            </div>
+            <div class="count-box" id="box-b">
+                <div class="label">B</div>
+                <div class="dots" id="ball-dots">
+                    <div class="dot ball" id="b1"></div>
+                    <div class="dot ball" id="b2"></div>
+                    <div class="dot ball" id="b3"></div>
+                </div>
+                <button class="btn-count" id="btn-add-ball">+1</button>
+            </div>
+            <div class="count-box">
+                <div class="label">O</div>
+                <div class="dots" id="out-dots">
+                    <div class="dot out" id="o1"></div>
+                    <div class="dot out" id="o2"></div>
+                </div>
+                <button class="btn-count" id="btn-add-out">+1</button>
+            </div>
+            <div class="count-box" id="box-clr">
+                <button class="btn-count btn-clear" id="btn-clear-count">部分清空</button>
+            </div>
+        </div>
+
+        <!-- Roster Area -->
+        <div class="roster-area">
+            <!-- Offense UI -->
+            <div id="ui-offense">
+                <h3>⚾我方攻擊 (第 <span id="current-bat-order">1</span> 棒)</h3>
+                <div class="input-row">
+                    <label>打者：</label>
+                    <input type="text" id="input-batter" placeholder="輸入打者姓名" />
+                    <button id="btn-next-batter">下一棒</button>
+                </div>
+            </div>
+            <!-- Defense UI -->
+            <div id="ui-defense" style="display: none;">
+                <h3>🧤我方防守</h3>
+                <div class="input-row">
+                    <label>投手：</label>
+                    <input type="text" id="input-pitcher" placeholder="輸入投手姓名" />
+                </div>
+                <div class="input-row">
+                    <label>捕手：</label>
+                    <input type="text" id="input-catcher" placeholder="輸入捕手姓名" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Outcome Buttons -->
+        <div class="outcomes">
+            <h3 class="section-title" id="outcome-title">📊 紀錄打席結果 (點擊自動存檔＆下一棒)</h3>
+            
+            <!-- Defense Exclusive Pitches Mode -->
+            <div id="defense-pitches-wrap" style="display:none; margin-bottom: 20px;">
+                <h3 class="section-title">⚾ 紀錄投手用球 (獨立紀錄，不影響打者)</h3>
+                
+                <div id="defense-pitch-sequence" style="font-size: 1.1rem; font-family: monospace; letter-spacing: 2px; text-align:center; background:#2a2a2a; padding:10px; border-radius:8px; margin: 0 0 15px 0;">
+                    <span style="color:#a1a1aa; font-size:0.9rem;">軌跡：</span> <span id="pitch-string"></span>
+                </div>
+
+                <div class="grid pitch-group">
+                    <button class="btn-outcome pitch-strike" data-res="好球">好球 (Strike)</button>
+                    <button class="btn-outcome pitch-ball" data-res="壞球">壞球 (Ball)</button>
+                </div>
+                <hr style="border: 1px dashed #333; margin: 20px 0;">
+                <h3 class="section-title">📊 紀錄打席最終結果</h3>
+            </div>
+
+            <div class="grid red-group">
+                <button class="btn-outcome red" data-res="一安">一安</button>
+                <button class="btn-outcome red" data-res="二安">二安</button>
+                <button class="btn-outcome red" data-res="三安">三安</button>
+                <button class="btn-outcome red" data-res="本打">本打</button>
+                <button class="btn-outcome red" data-res="內安">內安</button>
+            </div>
+            <div class="grid yellow-group">
+                <button class="btn-outcome yellow" data-res="四死">四死</button>
+                <button class="btn-outcome yellow" data-res="觸身">觸身</button>
+                <button class="btn-outcome yellow" data-res="野選">野選</button>
+                <button class="btn-outcome yellow" data-res="失誤">失誤</button>
+                <button class="btn-outcome yellow" data-res="打妨">打妨</button>
+                <button class="btn-outcome yellow" data-res="犧打">犧打</button>
+            </div>
+            <div class="grid blue-group">
+                <button class="btn-outcome blue" data-res="空振">空振</button>
+                <button class="btn-outcome blue" data-res="見振">見振</button>
+                <button class="btn-outcome blue" data-res="振逃">振逃</button>
+                <button class="btn-outcome blue" data-res="內飛">內飛</button>
+                <button class="btn-outcome blue" data-res="內滾">內滾</button>
+                <button class="btn-outcome blue" data-res="外飛">外飛</button>
+            </div>
+        </div>
+
+        <!-- Log & Actions -->
+        <div class="actions-area">
+            <button class="btn-big" id="btn-export">匯出 CSV 紀錄檔</button>
+            
+            <div class="inning-log-container">
+                <h4 id="log-list-title" style="margin: 0 0 10px; color: #a1a1aa; text-align: left;">📋 本半局所有打席紀錄：</h4>
+                <ul class="inning-log-list" id="inning-log-list">
+                    <!-- Logs populated here dynamically -->
+                </ul>
+            </div>
+            
+            <button class="btn-text" id="btn-reset-game">⚠️ 刪除並重置整場比賽資料</button>
+        </div>
+    </div>
+
+    <!-- Setup Modal -->
+    <div id="setup-modal" class="modal-overlay" style="display: none; z-index: 300;">
+        <div class="modal" style="text-align: center;">
+            <h3 class="modal-title">⚾ 新的一場比賽</h3>
+            <p class="modal-desc" style="margin-bottom: 25px;">請問這場比賽，我方球隊是先攻還是後攻？</p>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <button class="btn-big" style="margin:0; background:#3b82f6;" onclick="setTeamRole('away')">
+                    我們先攻<br><small style="font-size:0.95rem; font-weight:normal;">(上半局攻擊 / 下半局防守)</small>
+                </button>
+                <button class="btn-big" style="margin:0; background:#059669;" onclick="setTeamRole('home')">
+                    我們後攻<br><small style="font-size:0.95rem; font-weight:normal;">(上半局防守 / 下半局攻擊)</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="edit-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h3 class="modal-title">修正紀錄</h3>
+            <p id="edit-modal-desc" class="modal-desc"></p>
+            <div class="form-group" id="edit-pitch-group" style="display: none;">
+                <label>投球種類：</label>
+                <select id="edit-pitch-select" class="form-select">
+                    <option value="好球">好球</option>
+                    <option value="壞球">壞球</option>
+                </select>
+            </div>
+            <div class="form-group" id="edit-result-group" style="display: none;">
+                <label>打席結果：</label>
+                <select id="edit-result-select" class="form-select">
+                    <option value="一安">一安</option>
+                    <option value="二安">二安</option>
+                    <option value="三安">三安</option>
+                    <option value="本打">本打</option>
+                    <option value="內安">內安</option>
+                    <option value="四死">四死</option>
+                    <option value="觸身">觸身</option>
+                    <option value="野選">野選</option>
+                    <option value="失誤">失誤</option>
+                    <option value="打妨">打妨</option>
+                    <option value="犧打">犧打</option>
+                    <option value="空振">空振</option>
+                    <option value="見振">見振</option>
+                    <option value="振逃">振逃</option>
+                    <option value="內飛">內飛</option>
+                    <option value="內滾">內滾</option>
+                    <option value="外飛">外飛</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="btn-close-edit">取消</button>
+                <button class="btn-save" id="btn-save-edit">儲存變更</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roster Setup Modal -->
+    <div id="roster-modal" class="modal-overlay" style="display: none; z-index: 250;">
+        <div class="modal" style="max-height: 85vh; display: flex; flex-direction: column;">
+            <h3 class="modal-title">⚙️ 球員名單設定</h3>
+            <p class="modal-desc">可在此統一設定先發名單或中途換人</p>
+            
+            <div style="overflow-y: auto; flex: 1; padding-right: 5px; margin-bottom: 10px;">
+                <div class="form-group"><label>投手：</label><input type="text" id="roster-pitcher" class="form-input"></div>
+                <div class="form-group"><label>捕手：</label><input type="text" id="roster-catcher" class="form-input"></div>
+                <hr style="border:1px dashed #444; margin:15px 0;">
+                <div class="form-group"><label>第 1 棒：</label><input type="text" id="roster-bat1" class="form-input"></div>
+                <div class="form-group"><label>第 2 棒：</label><input type="text" id="roster-bat2" class="form-input"></div>
+                <div class="form-group"><label>第 3 棒：</label><input type="text" id="roster-bat3" class="form-input"></div>
+                <div class="form-group"><label>第 4 棒：</label><input type="text" id="roster-bat4" class="form-input"></div>
+                <div class="form-group"><label>第 5 棒：</label><input type="text" id="roster-bat5" class="form-input"></div>
+                <div class="form-group"><label>第 6 棒：</label><input type="text" id="roster-bat6" class="form-input"></div>
+                <div class="form-group"><label>第 7 棒：</label><input type="text" id="roster-bat7" class="form-input"></div>
+                <div class="form-group"><label>第 8 棒：</label><input type="text" id="roster-bat8" class="form-input"></div>
+                <div class="form-group"><label>第 9 棒：</label><input type="text" id="roster-bat9" class="form-input"></div>
+            </div>
+
+            <div class="modal-actions" style="margin-top: 10px;">
+                <button class="btn-cancel" onclick="closeRosterModal()">取消</button>
+                <button class="btn-save" onclick="saveRosterModal()">套用新名單</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+const defaultState = {
+    inning: 1,
+    half: 'top',
+    strikes: 0,
+    balls: 0,
+    outs: 0,
+
+    batters: Array(9).fill(''),
+    currentBatterIndex: 0,
+
+    pitcher: '',
+    catcher: '',
+
+    log: [], // { timestamp, type: 'pitch' | 'at_bat', inning, half, strInning, playerInfo, result, outsBefore, strikes, balls }
+    teamRole: null // 'away' (先攻) or 'home' (後攻)
+};
+
+let state = null;
+let editTargetId = null;
+
+// DOM Elements
+const eInning = document.getElementById('display-inning');
+const eHalf = document.getElementById('display-half');
+const eBatOrder = document.getElementById('current-bat-order');
+const eVBat = document.getElementById('input-batter');
+const eVPitch = document.getElementById('input-pitcher');
+const eVCatch = document.getElementById('input-catcher');
+const eInningLogList = document.getElementById('inning-log-list');
+
+const editModal = document.getElementById('edit-modal');
+const editModalDesc = document.getElementById('edit-modal-desc');
+const editPitchSelect = document.getElementById('edit-pitch-select');
+const editResultSelect = document.getElementById('edit-result-select');
+const editPitchGroup = document.getElementById('edit-pitch-group');
+const editResultGroup = document.getElementById('edit-result-group');
+
+// Initialization
+function init() {
+    const saved = localStorage.getItem('baseball_tracker_state');
+    if (saved) {
+        try { 
+            state = JSON.parse(saved); 
+            if(state.teamRole === undefined) state.teamRole = null;
+        } catch(e) { state = JSON.parse(JSON.stringify(defaultState)); }
+    } else {
+        state = JSON.parse(JSON.stringify(defaultState));
+    }
+    
+    eVBat.addEventListener('change', (e) => { state.batters[state.currentBatterIndex] = e.target.value; saveState(); updateUI(); });
+    eVPitch.addEventListener('change', (e) => { state.pitcher = e.target.value; saveState(); updateUI(); });
+    eVCatch.addEventListener('change', (e) => { state.catcher = e.target.value; saveState(); updateUI(); });
+
+    updateUI();
+}
+
+function saveState() {
+    localStorage.setItem('baseball_tracker_state', JSON.stringify(state));
+}
+
+// Updating UI
+function updateUI() {
+    if (!state.teamRole) {
+        const setupModal = document.getElementById('setup-modal');
+        if (setupModal) setupModal.style.display = 'flex';
+        return;
+    } else {
+        const setupModal = document.getElementById('setup-modal');
+        if (setupModal) setupModal.style.display = 'none';
+    }
+
+    eInning.textContent = state.inning;
+    eHalf.textContent = state.half === 'top' ? '上' : '下';
+
+    const isOffense = (state.teamRole === 'away' && state.half === 'top') || (state.teamRole === 'home' && state.half === 'bottom');
+    const bModeBtn = document.getElementById('btn-switch-half');
+    
+    if (isOffense) {
+        document.getElementById('ui-offense').style.display = 'block';
+        document.getElementById('ui-defense').style.display = 'none';
+        bModeBtn.textContent = '結束半局 (換防守)';
+        bModeBtn.style.background = '#8b5cf6';
+        
+        // Show S/B on dashboard, hide extra pitch defense buttons
+        document.getElementById('box-s').style.display = 'flex';
+        document.getElementById('box-b').style.display = 'flex';
+        document.getElementById('dashboard').classList.remove('minimal');
+        document.getElementById('defense-pitches-wrap').style.display = 'none';
+        
+        document.getElementById('outcome-title').textContent = '📊 紀錄打擊結果 (點擊自動存檔＆下一棒)';
+        document.getElementById('log-list-title').innerHTML = '📋 本半局打擊紀錄：';
+    } else {
+        document.getElementById('ui-offense').style.display = 'none';
+        document.getElementById('ui-defense').style.display = 'block';
+        bModeBtn.textContent = '結束半局 (換攻擊)';
+        bModeBtn.style.background = '#059669';
+        
+        // Hide S/B on dashboard (Defense doesn't track batter AB dynamically on S/B, relies entirely on Pitch Log)
+        document.getElementById('box-s').style.display = 'none';
+        document.getElementById('box-b').style.display = 'none';
+        document.getElementById('dashboard').classList.add('minimal');
+        document.getElementById('defense-pitches-wrap').style.display = 'block';
+        
+        document.getElementById('outcome-title').style.display = 'none'; // Replaced by h3 inside wrapper
+        document.getElementById('log-list-title').innerHTML = `📋 當前投手 ( ${state.pitcher || '未具名'} ) 的所有紀錄：`;
+    }
+
+    updateLights('s', state.strikes);
+    updateLights('b', state.balls);
+    updateLights('o', state.outs);
+
+    eBatOrder.textContent = state.currentBatterIndex + 1;
+    eVBat.value = state.batters[state.currentBatterIndex] || '';
+    eVPitch.value = state.pitcher || '';
+    eVCatch.value = state.catcher || '';
+
+    // Render Inning Log View
+    eInningLogList.innerHTML = '';
+    
+    // 篩選條件：相同局數與半局，如果是在防守模式，還要再進一步過濾當前投手名字。
+    let inningLogs = state.log.filter(x => x.inning === state.inning && x.half === state.half);
+    if (!isOffense) {
+        inningLogs = inningLogs.filter(x => (x.playerInfo === state.pitcher || (!state.pitcher && x.playerInfo === '未具名')));
+    }
+
+    // Render Pitch String Sequence (o / x)
+    let mapIcon = {'好球': '<span style="color:#10b981; font-weight:bold;">o</span>', '壞球': '<span style="color:#ef4444; font-weight:bold;">x</span>'};
+    let seqLogs = isOffense ? [] : inningLogs.filter(x => x.type === 'pitch');
+    let seqHTML = seqLogs.map(x => mapIcon[x.result] || x.result).join(' ');
+    document.getElementById('pitch-string').innerHTML = seqHTML || '<span style="color:#64748b;">(無)</span>';
+    
+    if (inningLogs.length === 0) {
+        eInningLogList.innerHTML = '<li style="color:#64748b;">(本局尚無相關紀錄)</li>';
+    } else {
+        inningLogs.forEach((entry, index) => {
+            const li = document.createElement('li');
+            li.className = 'log-item';
+            
+            let color = entry.type === 'pitch' ? '#fcd34d' : '#4ade80';
+            let iconText = entry.type === 'pitch' ? '⚾' : '💥';
+            let displayPlayer = isOffense ? entry.playerInfo : entry.playerInfo;
+            
+            const isFirst = index === 0;
+            const isLast = index === inningLogs.length - 1;
+
+            li.innerHTML = `
+                <div class="log-content">
+                    <b>${displayPlayer}</b> ➞ ${iconText} <span style="color:${color}; font-weight:bold;">${entry.result}</span>
+                    <span style="font-size:0.8rem; color:#6b7280; display:block; margin-top:2px;">[出局：${entry.outsBefore}]</span>
+                </div>
+                <div class="log-actions" style="display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; min-width: 140px;">
+                    <button class="btn-icon move" style="padding: 6px 8px;" onclick="moveLogUp(${entry.timestamp})" ${isFirst ? 'disabled style="opacity:0.3; padding: 6px 8px;"' : ''}>▲</button>
+                    <button class="btn-icon move" style="padding: 6px 8px;" onclick="moveLogDown(${entry.timestamp})" ${isLast ? 'disabled style="opacity:0.3; padding: 6px 8px;"' : ''}>▼</button>
+                    <button class="btn-icon edit" style="padding: 6px 8px;" onclick="openEdit(${entry.timestamp})">✏️</button>
+                    <button class="btn-icon delete" style="padding: 6px 8px;" onclick="deleteLog(${entry.timestamp})">❌</button>
+                </div>
+            `;
+            eInningLogList.appendChild(li);
+        });
+    }
+}
+
+function updateLights(prefix, count) {
+    for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById(`${prefix}${i}`);
+        if (el) {
+            if (i <= count) el.classList.add('active');
+            else el.classList.remove('active');
+        }
+    }
+}
+
+// Logic / Actions
+document.getElementById('btn-prev-inning').onclick = () => { if(state.inning > 1) { state.inning--; resetHalfState(); saveState(); updateUI(); }};
+document.getElementById('btn-next-inning').onclick = () => { if(state.inning < 15) { state.inning++; resetHalfState(); saveState(); updateUI(); }};
+document.getElementById('btn-switch-half').onclick = () => { 
+    if (state.half === 'top') {
+        state.half = 'bottom';
+    } else {
+        if (state.inning < 15) {
+            state.inning++;
+            state.half = 'top';
+        }
+    }
+    resetHalfState();
+    saveState(); updateUI(); 
+};
+
+function resetHalfState() {
+    state.strikes = 0; 
+    state.balls = 0; 
+    state.outs = 0;
+}
+
+document.getElementById('btn-add-strike').onclick = () => { 
+    state.strikes = (state.strikes + 1) % 4; 
+    saveState(); updateUI(); 
+};
+
+document.getElementById('btn-add-ball').onclick = () => { 
+    state.balls = (state.balls + 1) % 5; 
+    saveState(); updateUI(); 
+};
+
+document.getElementById('btn-add-out').onclick = () => { state.outs = (state.outs + 1) % 4; saveState(); updateUI(); };
+
+document.getElementById('btn-clear-count').onclick = () => { 
+    state.strikes = 0; state.balls = 0;
+    saveState(); updateUI(); 
+};
+
+document.getElementById('btn-next-batter').onclick = () => { 
+    state.currentBatterIndex = (state.currentBatterIndex + 1) % 9;
+    state.strikes = 0; state.balls = 0;
+    saveState(); updateUI(); 
+};
+
+// Outcomes & Pitches Handlers
+document.querySelectorAll('.btn-outcome').forEach(btn => {
+    btn.onclick = function() {
+        const result = this.getAttribute('data-res');
+        const isPitch = this.classList.contains('pitch-strike') || this.classList.contains('pitch-ball');
+        recordEntry(isPitch ? 'pitch' : 'at_bat', result);
+    };
+});
+
+function recordEntry(type, result) {
+    const isOffense = (state.teamRole === 'away' && state.half === 'top') || (state.teamRole === 'home' && state.half === 'bottom');
+    const playerInfo = isOffense 
+        ? `第${state.currentBatterIndex + 1}棒 ${state.batters[state.currentBatterIndex] || '未具名'}`
+        : `${state.pitcher || '未具名'}`;
+    
+    const entry = {
+        timestamp: Date.now(),
+        type: type, // 'pitch' or 'at_bat'
+        inning: state.inning,
+        half: state.half,
+        strInning: `${state.inning}局${state.half === 'top' ? '上' : '下'}`,
+        playerInfo: playerInfo,
+        strikes: state.strikes, // Mostly used for offense dashboard logging
+        balls: state.balls,
+        outsBefore: state.outs,
+        result: result
+    };
+    
+    state.log.push(entry);
+
+    // Auto Advance Logic (Offense only auto-advances batter on an 'at_bat' result)
+    if (isOffense && type === 'at_bat') {
+        state.currentBatterIndex = (state.currentBatterIndex + 1) % 9;
+        state.strikes = 0;
+        state.balls = 0;
+    }
+    
+    // We intentionally DO NOT clear pitches manually in Defense mode because pitches don't track to a specific AB
+    
+    saveState();
+    updateUI();
+    
+    if (navigator.vibrate) navigator.vibrate(50);
+}
+
+// Edit & Delete Log Actions
+window.deleteLog = function(ts) {
+    if (confirm('確定要刪除這筆紀錄嗎？')) {
+        state.log = state.log.filter(x => x.timestamp !== ts);
+        saveState();
+        updateUI();
+    }
+};
+
+window.openEdit = function(ts) {
+    const entry = state.log.find(x => x.timestamp === ts);
+    if(!entry) return;
+    
+    editTargetId = ts;
+    editModalDesc.innerHTML = `<b>${entry.strInning}</b> - ${entry.playerInfo} (出局：${entry.outsBefore})`;
+    
+    if (entry.type === 'pitch') {
+        editPitchGroup.style.display = 'block';
+        editResultGroup.style.display = 'none';
+        editPitchSelect.value = entry.result;
+    } else {
+        editPitchGroup.style.display = 'none';
+        editResultGroup.style.display = 'block';
+        editResultSelect.value = entry.result;
+    }
+    
+    editModal.style.display = 'flex';
+};
+
+document.getElementById('btn-close-edit').onclick = () => {
+    editModal.style.display = 'none';
+    editTargetId = null;
+};
+
+document.getElementById('btn-save-edit').onclick = () => {
+    if (!editTargetId) return;
+    const entryIndex = state.log.findIndex(x => x.timestamp === editTargetId);
+    if (entryIndex >= 0) {
+        if (state.log[entryIndex].type === 'pitch') {
+            state.log[entryIndex].result = editPitchSelect.value;
+        } else {
+            state.log[entryIndex].result = editResultSelect.value;
+        }
+        saveState();
+        updateUI();
+    }
+    editModal.style.display = 'none';
+    editTargetId = null;
+};
+
+// Reset Game
+document.getElementById('btn-reset-game').onclick = () => {
+    if (confirm('⚠️確定要刪除這場比賽所有的紀錄資料嗎？')) {
+        state = JSON.parse(JSON.stringify(defaultState));
+        saveState();
+        updateUI();
+    }
+};
+
+// Export CSV
+document.getElementById('btn-export').onclick = () => {
+    if (state.log.length === 0) {
+        alert("尚無任何紀錄！");
+        return;
+    }
+
+    let csvContent = "\uFEFF";
+    csvContent += "時間,局數,攻守狀態,球員資訊,出局數狀態,球數紀錄,紀錄類型,紀錄結果\n";
+    
+    state.log.forEach(row => {
+        const timeStr = new Date(row.timestamp).toLocaleTimeString();
+        const typeStr = row.half === 'top' ? '攻擊' : '防守';
+        const typeLabel = row.type === 'pitch' ? '投球' : '打席結果';
+        const sbLabel = (row.type === 'at_bat' && typeStr === '攻擊') ? `${row.strikes}S ${row.balls}B` : '-';
+        
+        csvContent += `"${timeStr}","${row.strInning}","${typeStr}","${row.playerInfo}",${row.outsBefore},"${sbLabel}","${typeLabel}","${row.result}"\n`;
+    });
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `棒球比賽紀錄_${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+window.setTeamRole = function(role) {
+    state.teamRole = role;
+    saveState();
+    updateUI();
+};
+
+// Reorder Logic Actions
+window.moveLogUp = function(ts) {
+    const isOffense = (state.teamRole === 'away' && state.half === 'top') || (state.teamRole === 'home' && state.half === 'bottom');
+    let currentViewLogs = state.log.filter(x => x.inning === state.inning && x.half === state.half);
+    if (!isOffense) {
+        currentViewLogs = currentViewLogs.filter(x => (x.playerInfo === state.pitcher || (!state.pitcher && x.playerInfo === '未具名')));
+    }
+    
+    const viewIndex = currentViewLogs.findIndex(x => x.timestamp === ts);
+    if (viewIndex > 0) {
+        const targetTs = currentViewLogs[viewIndex - 1].timestamp;
+        const idx1 = state.log.findIndex(x => x.timestamp === ts);
+        const idx2 = state.log.findIndex(x => x.timestamp === targetTs);
+        
+        // Swap in global log state
+        const temp = state.log[idx1];
+        state.log[idx1] = state.log[idx2];
+        state.log[idx2] = temp;
+        
+        saveState();
+        updateUI();
+    }
+};
+
+window.moveLogDown = function(ts) {
+    const isOffense = (state.teamRole === 'away' && state.half === 'top') || (state.teamRole === 'home' && state.half === 'bottom');
+    let currentViewLogs = state.log.filter(x => x.inning === state.inning && x.half === state.half);
+    if (!isOffense) {
+        currentViewLogs = currentViewLogs.filter(x => (x.playerInfo === state.pitcher || (!state.pitcher && x.playerInfo === '未具名')));
+    }
+    
+    const viewIndex = currentViewLogs.findIndex(x => x.timestamp === ts);
+    if (viewIndex < currentViewLogs.length - 1) {
+        const targetTs = currentViewLogs[viewIndex + 1].timestamp;
+        const idx1 = state.log.findIndex(x => x.timestamp === ts);
+        const idx2 = state.log.findIndex(x => x.timestamp === targetTs);
+        
+        // Swap in global log state
+        const temp = state.log[idx1];
+        state.log[idx1] = state.log[idx2];
+        state.log[idx2] = temp;
+        
+        saveState();
+        updateUI();
+    }
+};
+
+// Initial setup
+init();
+
+// Roster Modal Logic
+window.openRosterModal = function() {
+    document.getElementById('roster-pitcher').value = state.pitcher || '';
+    document.getElementById('roster-catcher').value = state.catcher || '';
+    for(let i=0; i<9; i++) {
+        document.getElementById(`roster-bat${i+1}`).value = state.batters[i] || '';
+    }
+    document.getElementById('roster-modal').style.display = 'flex';
+};
+
+window.closeRosterModal = function() {
+    document.getElementById('roster-modal').style.display = 'none';
+};
+
+window.saveRosterModal = function() {
+    state.pitcher = document.getElementById('roster-pitcher').value;
+    state.catcher = document.getElementById('roster-catcher').value;
+    for(let i=0; i<9; i++) {
+        state.batters[i] = document.getElementById(`roster-bat${i+1}`).value;
+    }
+    saveState();
+    updateUI();
+    closeRosterModal();
+};
+
+</script>
+</body>
+</html>
